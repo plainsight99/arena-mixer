@@ -76,6 +76,7 @@ pub fn open_dialog(st: &mut State) {
     let Some((what, then)) = st.pick.take() else { return };
     #[cfg(test)]
     {
+        use rfd as _; // the tests choose without a dialog
         assert!(!matches!(what, Pick::Files(e) if e.is_empty()));
         let paths = std::mem::take(&mut st.choose);
         st.jobs.aside(move || move |s: &mut Session, st: &mut State| then(s, st, paths));
