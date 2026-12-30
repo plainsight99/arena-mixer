@@ -1,0 +1,19 @@
+<Composition numDecks="2" currentDeckIndex="1" numLayers="2" numColumns="3">
+    <CompositionInfo name="show" width="3840" height="2160"><DeckInfo name="First"/><DeckInfo name="Second"/></CompositionInfo>
+    <TempoController><Params name="Params"><ParamRange name="Tempo" value="117.5"/></Params></TempoController>
+    <VideoTrack><Params name="Params"><ParamRange name="Opacity" value="0.34"/></Params>
+      <RenderPass type="RenderPassChain"><RenderPass type="DryWetEffect"><RenderPass type="BrightnessContrast" baseType="Effect"><Params name="Params"><ParamRange name="Contrast" value="0.2"/></Params></RenderPass><ChoosableMixer><RenderPass type="Alpha" baseType="Mixer"><Params name="Params"><ParamRange name="Opacity" value="0.5"/></Params></RenderPass></ChoosableMixer></RenderPass></RenderPass></VideoTrack>
+    <Layer layerIndex="1"><Params name="Params"><ParamRange name="Master" value="0.9"/></Params><VideoTrack>
+      <RenderPass type="RenderPassChain"><RenderPass type="TransformEffect" baseType="Effect"><Params name="Params"><ParamRange name="Position X" value="960"/><ParamRange name="Position Y" value="-540"/></Params></RenderPass></RenderPass>
+      <ChoosableMixer name="Blend"><RenderPass type="Lighten" baseType="Mixer"><Params name="Params"><ParamRange name="Opacity" value="0.47"/></Params></RenderPass></ChoosableMixer></VideoTrack></Layer>
+    <Layer layerIndex="0"><VideoTrack/></Layer>
+    <Deck deckIndex="1"><Clip name="Clip" layerIndex="1" columnIndex="2"><Params name="Params"><Param name="Name" value="Loop"/></Params><Transport><Params name="Params"><ParamRange name="Position" value="0"><ValueRange name="minMax" min="0" max="10000"/><ValueRange name="startStop" min="2500" max="7500"/>
+    <BehaviourDouble><PhaseSourceTimeline><Params name="Params"><ParamRange name="Speed" value="2"/><ParamChoice name="PlayDirection" value="0"/><ParamChoice name="PlayMode" value="1"/><ParamChoice name="PlayModeAway" value="2"/></Params></PhaseSourceTimeline></BehaviourDouble></ParamRange></Params></Transport><AudioTrack><PrimarySource><AudioFileSource fileName="/a/song.wav"/></PrimarySource></AudioTrack>
+      <VideoTrack><Params name="Params"><ParamRange name="Width" value="1728"/><ParamRange name="Height" value="1080"/><Param name="GScale" value="0"/></Params>
+      <RenderPass type="RenderPassChain"><RenderPass type="TransformEffect" baseType="Effect"><Params name="Params"><ParamRange name="Scale" default="100" value="50"/></Params></RenderPass><RenderPass type="Flip" baseType="Effect"/><RenderPass type="Weird" baseType="Effect"/></RenderPass>
+      <ChoosableMixer name="Blend"><RenderPass type="Add" baseType="Mixer"/></ChoosableMixer>
+      <PrimarySource><VideoSource type="VideoFormatReaderSource"><VideoFormatReaderSource fileName="/v/loop.mov"/></VideoSource></PrimarySource></VideoTrack></Clip>
+      <Clip name="Clip" layerIndex="0" columnIndex="0"><Params name="Params"><Param name="Name" value="Cam"/></Params><VideoTrack><PrimarySource><VideoSource type="SyphonVideoSource"/></PrimarySource></VideoTrack></Clip>
+      <Clip name="Clip" layerIndex="0" columnIndex="1"><Params name="Params"><Param name="Name" value="Words"/></Params><VideoTrack><PrimarySource><VideoSource type="GeneratorVideoSource"><Params name="Params"><Param name="Text" value="Hello "/></Params></VideoSource></PrimarySource></VideoTrack></Clip></Deck>
+    <Deck deckIndex="0"><Clip name="Clip" layerIndex="0" columnIndex="0"><Params name="Params"><Param name="Name" value="Pic"/></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource"><VideoFormatReaderSource fileName="/v/pic.jpeg"/></VideoSource></PrimarySource></VideoTrack></Clip></Deck>
+  </Composition>

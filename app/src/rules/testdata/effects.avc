@@ -1,0 +1,4 @@
+<Composition><CompositionInfo name="t" width="1920" height="1080"/><VideoTrack><RenderPass type="RenderPassChain">
+    <RenderPass type="DryWetEffect"><RenderPass type="Levels" baseType="Effect"><Params name="Params"><ParamRange name="Base" default="0.5" value="0.4"/><ParamRange name="Midpoint" default="0.5" value="0.5"/><ParamRange name="Ratio" default="0.5" value="0.75"/></Params></RenderPass></RenderPass>
+    <RenderPass type="DryWetEffect"><Params name="Params"><Param name="Bypassed" default="0" value="1"/></Params><RenderPass type="BrightnessContrast" baseType="Effect"><Params name="Params"><ParamRange name="Contrast" default="0" value="0.2"/></Params></RenderPass></RenderPass>
+  </RenderPass></VideoTrack></Composition>

@@ -1,0 +1,43 @@
+[package]
+name = "arena_mixer"
+version = "0.5.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+wgpu = { version = "30", features = ["glsl"] } # "glsl": the language of src/engine/shaders.json
+naga = { version = "30", features = ["glsl-in", "wgsl-out"] }
+egui = "0.38"
+egui-winit = { version = "0.38", default-features = false, features = ["clipboard"] }
+egui-wgpu = { version = "0.38", default-features = false }
+winit = "0.30"
+png = "0.18"
+pollster = "0.4"
+# stills, and the letters of text clips
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+moxcms = "0.8" # colour profiles
+fontdb = "0.23"
+ttf-parser = "0.25"
+tiny-skia = "0.11"
+chrono = { version = "0.4", default-features = false, features = ["clock"] } # the local time in file names
+rfd = "0.18" # the system's own file dialogs
+half = "2" # numbers of the 16-bit buffers
+bytemuck = { version = "1", features = ["derive"] }
+cpal = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+midir = "0.11" # 0.11 accepts the same Linux sound library version as cpal
+rosc = "0.11"
+socket2 = { version = "0.6", features = ["all"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSDictionary", "NSError", "NSString", "NSArray", "NSURL", "NSGeometry"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSOpenPanel", "NSSavePanel", "NSPanel", "NSWindow", "NSResponder", "NSView", "NSEvent", "objc2-uniform-type-identifiers"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

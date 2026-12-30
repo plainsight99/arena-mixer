@@ -1,0 +1,5 @@
+.DS_Store
+/app/target/
+*.dmg
+# a third-party ffmpeg build; see app/INSTALL.md
+/app/bin/

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Arena Mixer</string>
+	<key>CFBundleDisplayName</key>
+	<string>Arena Mixer</string>
+	<key>CFBundleIdentifier</key>
+	<string>app.craftanything.arenamixer</string>
+	<key>CFBundleExecutable</key>
+	<string>arena_mixer</string>
+	<key>CFBundleIconFile</key>
+	<string>icon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<!-- the version is put in by scripts/make-installer.sh -->
+	<key>CFBundleShortVersionString</key>
+	<string>0</string>
+	<key>CFBundleVersion</key>
+	<string>0</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>11.0</string>
+	<!-- Same as Arena's Info.plist: a live video app must not be slowed down by App Nap. -->
+	<key>NSAppSleepDisabled</key>
+	<true/>
+	<key>CGDisableCoalescedUpdates</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<!-- Live inputs (cameras, capture cards) and SMPTE timecode on an audio input -->
+	<key>NSCameraUsageDescription</key>
+	<string>Arena Mixer shows cameras and capture cards as live clips.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Arena Mixer reads SMPTE timecode from an audio input.</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.video</string>
+</dict>
+</plist>

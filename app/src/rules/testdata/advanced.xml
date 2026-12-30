@@ -1,0 +1,20 @@
+<XmlState name="t"><ScreenSetup name="ScreenSetup"><CurrentCompositionTextureSize width="3840" height="2160"/><screens>
+    <Screen name="Screen 2"><Params name="Params"><Param name="Name" value="Wall"/><Param name="Enabled" value="1"/></Params>
+    <Params name="Output"><ParamRange name="Opacity" value="0.8"/><ParamRange name="Contrast" value="0.5"/></Params>
+    <layers>
+      <Slice uniqueId="1"><Params name="Common"><Param name="Name" value="Flat"/><Param name="Enabled" value="1"/></Params>
+  <Params name="Input"><ParamChoice name="Input Source" value="0:1"/></Params><Params name="Output"><Param name="Flip" value="1"/><ParamRange name="Brightness" value="0"/></Params>
+  <InputRect orientation="0"><v x="1920" y="0"/><v x="3840" y="0"/><v x="3840" y="1080"/><v x="1920" y="1080"/></InputRect>
+  <Warper><Params name="Warper"><ParamChoice name="Point Mode" value="PM_LINEAR"/></Params>
+    <BezierWarper controlWidth="2" controlHeight="2"><vertices><v x="100" y="100"/><v x="500" y="100"/><v x="100" y="300"/><v x="500" y="300"/></vertices></BezierWarper>
+    <Homography><src><v x="100" y="100"/><v x="500" y="100"/><v x="500" y="300"/><v x="100" y="300"/></src><dst><v x="120" y="90"/><v x="480" y="110"/><v x="520" y="320"/><v x="80" y="300"/></dst></Homography></Warper></Slice>
+      <Slice uniqueId="1"><Params name="Common"><Param name="Name" value="Bent"/><Param name="Enabled" value="1"/></Params>
+  <Params name="Input"><ParamChoice name="Input Source" value="0:1"/></Params><Params name="Output"><Param name="Flip" value=""/><ParamRange name="Brightness" value="0"/></Params>
+  <InputRect orientation="0"><v x="0" y="0"/><v x="1920" y="0"/><v x="1920" y="1080"/><v x="0" y="1080"/></InputRect>
+  <Warper><Params name="Warper"><ParamChoice name="Point Mode" value="PM_LINEAR"/></Params>
+    <BezierWarper controlWidth="3" controlHeight="3"><vertices><v x="100" y="100"/><v x="300" y="100"/><v x="500" y="100"/><v x="100" y="200"/><v x="340" y="230"/><v x="500" y="200"/><v x="100" y="300"/><v x="300" y="300"/><v x="500" y="300"/></vertices></BezierWarper>
+    <Homography><src><v x="100" y="100"/><v x="500" y="100"/><v x="500" y="300"/><v x="100" y="300"/></src><dst><v x="100" y="100"/><v x="500" y="100"/><v x="500" y="300"/><v x="100" y="300"/></dst></Homography></Warper></Slice>
+      <Polygon/>
+    </layers>
+    <OutputDevice><OutputDeviceDisplay name="Display 2" width="1920" height="1200" fullscreen="1"/></OutputDevice></Screen></screens>
+    <SoftEdging><Params name="Soft Edge"><ParamRange name="Power" value="3"/></Params></SoftEdging></ScreenSetup></XmlState>

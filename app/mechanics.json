@@ -1,0 +1,822 @@
+{
+  "version": 1,
+  "values": [
+    {
+      "name": "layers",
+      "group": "composition",
+      "value": 3,
+      "source": "default/Example.avc numLayers"
+    },
+    {
+      "name": "columns",
+      "group": "composition",
+      "value": 9,
+      "source": "default/Example.avc numColumns"
+    },
+    {
+      "name": "decks",
+      "group": "composition",
+      "value": 4,
+      "source": "default/Example.avc numDecks"
+    },
+    {
+      "name": "composition width",
+      "group": "composition",
+      "value": 1280,
+      "unit": "px",
+      "source": "default/Example.avc CompositionInfo"
+    },
+    {
+      "name": "composition height",
+      "group": "composition",
+      "value": 720,
+      "unit": "px",
+      "source": "default/Example.avc CompositionInfo"
+    },
+    {
+      "name": "master opacity default",
+      "group": "composition",
+      "value": 1.0,
+      "source": "docs/help compositionMasterSlider; Example.avc Opacity default=1"
+    },
+    {
+      "name": "master speed default",
+      "group": "composition",
+      "value": 1.0,
+      "source": "default/Example.avc composition Speed default=1"
+    },
+    {
+      "name": "master speed max",
+      "group": "composition",
+      "value": 2.0,
+      "estimated": true
+    },
+    {
+      "name": "layer opacity default",
+      "group": "layer",
+      "value": 1.0,
+      "source": "default/Example.avc Opacity default=1"
+    },
+    {
+      "name": "layer default blend",
+      "group": "layer",
+      "value": "Add",
+      "source": "default/Example.avc layer Blend Mode id 67464114 (mapping inferred)"
+    },
+    {
+      "name": "transition duration max",
+      "group": "layer",
+      "value": 10.0,
+      "unit": "s",
+      "source": "docs/help transitionParamsComponent"
+    },
+    {
+      "name": "transition duration default",
+      "group": "layer",
+      "value": 0.0,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "blend full strength at opacity",
+      "group": "mixing",
+      "value": 0.5,
+      "source": "mixer shader library strings (faderPre50/faderPost50) in Arena binary"
+    },
+    {
+      "name": "crossfader default blend",
+      "group": "mixing",
+      "value": "Alpha",
+      "source": "default/Example.avc CrossFader Blend Mode id 67464115 (mapping inferred)"
+    },
+    {
+      "name": "tempo default",
+      "group": "tempo",
+      "value": 120.0,
+      "unit": "BPM",
+      "source": "function 0x100fc5064 constant 0x405e000000000000"
+    },
+    {
+      "name": "tempo min",
+      "group": "tempo",
+      "value": 20.0,
+      "unit": "BPM",
+      "source": "function 0x100fc5064 data 0x102386000"
+    },
+    {
+      "name": "tempo max",
+      "group": "tempo",
+      "value": 500.0,
+      "unit": "BPM",
+      "source": "function 0x100fc5064 data 0x102386008"
+    },
+    {
+      "name": "example tempo",
+      "group": "tempo",
+      "value": 128.0,
+      "unit": "BPM",
+      "source": "default/Example.avc TempoController"
+    },
+    {
+      "name": "tap minimum taps",
+      "group": "tempo",
+      "value": 2,
+      "source": "docs/help bpmTapButton"
+    },
+    {
+      "name": "tap max intervals averaged",
+      "group": "tempo",
+      "value": 8,
+      "estimated": true
+    },
+    {
+      "name": "tap reset gap",
+      "group": "tempo",
+      "value": 2.0,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "beats per bar",
+      "group": "tempo",
+      "value": 4,
+      "estimated": true
+    },
+    {
+      "name": "clip speed default",
+      "group": "clip",
+      "value": 1.0,
+      "source": "default/Example.avc clip Speed default=1"
+    },
+    {
+      "name": "clip speed max",
+      "group": "clip",
+      "value": 4.0,
+      "estimated": true
+    },
+    {
+      "name": "crossfader min",
+      "group": "mixing",
+      "value": -1.0,
+      "source": "function 0x100e2a0ac, data 0x10236be00"
+    },
+    {
+      "name": "crossfader max",
+      "group": "mixing",
+      "value": 1.0,
+      "source": "function 0x100e2a0ac, data 0x10236be08"
+    },
+    {
+      "name": "crossfader start phase",
+      "group": "mixing",
+      "value": 0.0,
+      "source": "function 0x100e2a0ac"
+    },
+    {
+      "name": "crossfader default curve",
+      "group": "mixing",
+      "value": "Linear",
+      "source": "function 0x100e2a0ac"
+    },
+    {
+      "name": "crossfader default behaviour",
+      "group": "mixing",
+      "value": "Cut",
+      "source": "function 0x100e2a0ac"
+    },
+    {
+      "name": "gentle curve strength",
+      "group": "mixing",
+      "value": 1.0,
+      "source": "function 0x100e2a0ac (0x100e2ab58), curve 0x100e2dc90"
+    },
+    {
+      "name": "fast curve strength",
+      "group": "mixing",
+      "value": 2.0,
+      "source": "function 0x100e2a0ac (0x100e2ac5c), curve 0x100e2dc90"
+    },
+    {
+      "name": "crossfader gain applied to bus layers",
+      "group": "mixing",
+      "value": "opacity multiply",
+      "estimated": true
+    },
+    {
+      "name": "fade legacy time",
+      "group": "mixing",
+      "value": 4,
+      "unit": "beats",
+      "source": "Resolume manual, Composition > Crossfader: 'Fade (Legacy) will do a slow fade to the clicked bus over 4 beats'"
+    },
+    {
+      "name": "tempo nudge range default",
+      "group": "tempo",
+      "value": 10.0,
+      "unit": "%",
+      "source": "function 0x1011c94c4 (0x1011cada4 fmov d0,#10.0)"
+    },
+    {
+      "name": "soft edge power",
+      "group": "output",
+      "value": 2.0,
+      "source": "soft-edge shader string in Arena binary (comment default 2.0)"
+    },
+    {
+      "name": "soft edge luminance",
+      "group": "output",
+      "value": 0.5,
+      "source": "soft-edge shader string in Arena binary (comment default 0.5)"
+    },
+    {
+      "name": "soft edge gamma",
+      "group": "output",
+      "value": 2.2,
+      "source": "soft-edge shader string in Arena binary (comment default 2.2)"
+    },
+    {
+      "name": "new screen size",
+      "group": "output",
+      "value": "1280x720",
+      "estimated": true
+    },
+    {
+      "name": "primary colour",
+      "group": "interface",
+      "value": "#81fed2",
+      "source": "reference/picture-1.jpg (sampled)"
+    },
+    {
+      "name": "kaleidoscope angles default",
+      "group": "effects",
+      "value": 0.3,
+      "source": "default/Presets/Video Effects/Kaleidoscope default"
+    },
+    {
+      "name": "vignette softness default",
+      "group": "effects",
+      "value": 0.96,
+      "source": "default/Presets/Video Effects/Vignette default"
+    },
+    {
+      "name": "tile default",
+      "group": "effects",
+      "value": 0.1,
+      "source": "default/Presets/Video Effects/Tile default"
+    },
+    {
+      "name": "cue points per clip",
+      "group": "clip",
+      "value": 6,
+      "source": "docs/help/English.xml Cue Points"
+    },
+    {
+      "name": "generator timeline length",
+      "group": "clip",
+      "value": 10.0,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "auto size modes",
+      "group": "clip",
+      "value": "Fit, Fill, Stretch",
+      "source": "docs/help/English.xml Auto Size"
+    },
+    {
+      "name": "undo steps",
+      "group": "interface",
+      "value": 80,
+      "estimated": true
+    },
+    {
+      "name": "trigger styles",
+      "group": "clip",
+      "value": "Composition/Layer Determined, Normal, Piano, Toggle",
+      "source": "function 0x100743230"
+    },
+    {
+      "name": "layer trigger style default",
+      "group": "layer",
+      "value": "Composition Determined",
+      "source": "function 0x100743230"
+    },
+    {
+      "name": "play modes",
+      "group": "clip",
+      "value": "Loop, Bounce, Random, Play Once & Clear, Play Once & Hold",
+      "source": "function 0x1006ab448"
+    },
+    {
+      "name": "play mode default",
+      "group": "clip",
+      "value": "Loop",
+      "source": "function 0x1006ab448"
+    },
+    {
+      "name": "play mode away",
+      "group": "clip",
+      "value": "Restart, Continue, Relative",
+      "source": "function 0x1006ab448"
+    },
+    {
+      "name": "play mode away default",
+      "group": "clip",
+      "value": "Restart",
+      "source": "function 0x1006ab448"
+    },
+    {
+      "name": "beat snap choices",
+      "group": "clip",
+      "value": "None, 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2 Bar, 1/4 Bar",
+      "source": "function 0x100741f00"
+    },
+    {
+      "name": "beat snap default",
+      "group": "composition",
+      "value": "None",
+      "source": "default/Example.avc Beat Snap default=1 (id 1 = None, 0x100741f00)"
+    },
+    {
+      "name": "example beat snap",
+      "group": "composition",
+      "value": "1 Bar",
+      "source": "default/Example.avc Beat Snap value=5 (0x100741f00)"
+    },
+    {
+      "name": "autopilot targets",
+      "group": "layer",
+      "value": "Off, Play Previous Clip, Play Next Clip, Play Random Clip",
+      "source": "function 0x1006d3668"
+    },
+    {
+      "name": "autopilot skip empty default",
+      "group": "layer",
+      "value": true,
+      "source": "function 0x1006d3668"
+    },
+    {
+      "name": "autopilot loops default",
+      "group": "clip",
+      "value": 1,
+      "source": "function 0x1006d3668"
+    },
+    {
+      "name": "autopilot duration sources",
+      "group": "composition",
+      "value": "Clip Transport, Beats, Seconds, Shortest Clip, Longest Clip, Top Clip, Bottom Clip",
+      "source": "function 0x1006d3668"
+    },
+    {
+      "name": "autopilot beats amount",
+      "group": "composition",
+      "value": 16,
+      "estimated": true
+    },
+    {
+      "name": "apc mini mk2 clip note",
+      "group": "shortcuts",
+      "value": "(clip-1)*8 + (layer-1)",
+      "source": "default/Shortcuts/MIDI/APC MINI MK II.xml"
+    },
+    {
+      "name": "apc mini mk2 layer fader cc",
+      "group": "shortcuts",
+      "value": "48 + layer-1",
+      "source": "default/Shortcuts/MIDI/APC MINI MK II.xml"
+    },
+    {
+      "name": "apc mini mk2 master fader cc",
+      "group": "shortcuts",
+      "value": 56,
+      "source": "default/Shortcuts/MIDI/APC MINI MK II.xml"
+    },
+    {
+      "name": "apc mini mk2 column note",
+      "group": "shortcuts",
+      "value": "120 - column",
+      "source": "default/Shortcuts/MIDI/APC MINI MK II.xml"
+    },
+    {
+      "name": "apc mini mk2 layer bypass note",
+      "group": "shortcuts",
+      "value": "100 + layer-1",
+      "source": "default/Shortcuts/MIDI/APC MINI MK II.xml"
+    },
+    {
+      "name": "record codec",
+      "group": "recording",
+      "value": "H264",
+      "source": "default/Presets/Render and Record/H264 High Quality.xml"
+    },
+    {
+      "name": "record bitrate medium",
+      "group": "recording",
+      "value": 10,
+      "unit": "Mbit/s",
+      "estimated": true
+    },
+    {
+      "name": "record frame rate",
+      "group": "recording",
+      "value": 30,
+      "unit": "fps",
+      "estimated": true
+    },
+    {
+      "name": "dashboard links",
+      "group": "composition",
+      "value": 8,
+      "source": "default/Example.avc Dashboard Link 1..8"
+    },
+    {
+      "name": "layer master",
+      "group": "layer",
+      "value": "opacity and volume multiplier",
+      "source": "docs/help/English.xml masterSlider"
+    },
+    {
+      "name": "midi translation types",
+      "group": "shortcuts",
+      "value": "Velocity, 14-Bit, CC Fine, Absolute, Button, Relative, Fake relative",
+      "source": "string table 0x103026505"
+    },
+    {
+      "name": "apc translation",
+      "group": "shortcuts",
+      "value": "Velocity (value/127, 128 steps)",
+      "source": "APC MINI MK II.xml translationType=1 numSteps=128; record format 0x1010db294"
+    },
+    {
+      "name": "clip light empty",
+      "group": "shortcuts",
+      "value": 0,
+      "source": "APC MINI MK II.xml NamedValues"
+    },
+    {
+      "name": "clip light disconnected",
+      "group": "shortcuts",
+      "value": 0.25,
+      "source": "APC MINI MK II.xml NamedValues"
+    },
+    {
+      "name": "clip light previewing",
+      "group": "shortcuts",
+      "value": 0.5,
+      "source": "APC MINI MK II.xml NamedValues"
+    },
+    {
+      "name": "clip light connected",
+      "group": "shortcuts",
+      "value": 0.75,
+      "source": "APC MINI MK II.xml NamedValues"
+    },
+    {
+      "name": "clip light connected and previewing",
+      "group": "shortcuts",
+      "value": 1.0,
+      "source": "APC MINI MK II.xml NamedValues"
+    },
+    {
+      "name": "cc button threshold",
+      "group": "shortcuts",
+      "value": 64,
+      "estimated": true
+    },
+    {
+      "name": "learn prompt midi",
+      "group": "shortcuts",
+      "value": "Press MIDI note or dial MIDI controller.",
+      "source": "string 0x10302642f"
+    },
+    {
+      "name": "autopilot random default",
+      "group": "autopilot",
+      "value": "Other",
+      "source": "resolume.com/support/en/autopilot"
+    },
+    {
+      "name": "autopilot looping default",
+      "group": "autopilot",
+      "value": true,
+      "source": "resolume.com/support/en/autopilot"
+    },
+    {
+      "name": "layer autopilot default duration",
+      "group": "autopilot",
+      "value": "Clip Transport",
+      "source": "resolume.com/support/en/autopilot"
+    },
+    {
+      "name": "mask modes",
+      "group": "layer",
+      "value": "Disabled, All Below, One Below",
+      "source": "resolume.com/support/en/layers"
+    },
+    {
+      "name": "layer M A V faders",
+      "group": "layer",
+      "value": "master, audio, video",
+      "source": "resolume.com/support/en/layers"
+    },
+    {
+      "name": "beats per phrase",
+      "group": "tempo",
+      "value": 32,
+      "source": "resolume.com/support/en/bpm (4 beats/bar, 8 bars/phrase)"
+    },
+    {
+      "name": "beat indicator outline",
+      "group": "tempo",
+      "value": 16,
+      "unit": "beats",
+      "source": "resolume.com/support/en/bpm"
+    },
+    {
+      "name": "after recording default",
+      "group": "recording",
+      "value": "Add to empty clip",
+      "source": "docs/help recordButton"
+    },
+    {
+      "name": "bpm plus minus step",
+      "group": "tempo",
+      "value": 1,
+      "unit": "BPM",
+      "estimated": true
+    },
+    {
+      "name": "accent colour",
+      "group": "interface",
+      "value": "#81fed2",
+      "source": "reference/picture-1.jpg (sampled)"
+    },
+    {
+      "name": "tempo nudge range min",
+      "group": "tempo",
+      "value": 0,
+      "unit": "%",
+      "source": "data 0x1023a2550 (0.0, 50.0) in 0x1011c94c4"
+    },
+    {
+      "name": "tempo nudge range max",
+      "group": "tempo",
+      "value": 50,
+      "unit": "%",
+      "source": "data 0x1023a2550 (0.0, 50.0) in 0x1011c94c4"
+    },
+    {
+      "name": "beat clock ms per minute",
+      "group": "tempo",
+      "value": 60000,
+      "unit": "ms",
+      "source": "function 0x100f78c64 (0x40ed4c0000000000)"
+    },
+    {
+      "name": "user folder",
+      "group": "files",
+      "value": "Documents/<product>/",
+      "source": "function 0x100679e7c, product name bytes 0x10225ced8"
+    },
+    {
+      "name": "recordings subfolder",
+      "group": "files",
+      "value": "Recorded",
+      "source": "function 0x10067640c"
+    },
+    {
+      "name": "compositions subfolder",
+      "group": "files",
+      "value": "Compositions",
+      "source": "function 0x10067bce4"
+    },
+    {
+      "name": "preferences subfolder",
+      "group": "files",
+      "value": "Preferences",
+      "source": "function 0x10067b6b4"
+    },
+    {
+      "name": "app nap disabled",
+      "group": "installer",
+      "value": true,
+      "source": "Arena.app Info.plist NSAppSleepDisabled"
+    },
+    {
+      "name": "text_delay_default_ms",
+      "group": "text",
+      "value": 100,
+      "source": "Example.avc TextGenerator Delay default; Text Animator presets"
+    },
+    {
+      "name": "text_delay_max_ms",
+      "group": "text",
+      "value": 2000,
+      "source": "Presets/Sources/Text Animator/*.xml ValueRange Delay 0..2000"
+    },
+    {
+      "name": "text_size_min",
+      "group": "text",
+      "value": 0.5,
+      "source": "Presets/Sources/Text Animator/*.xml ValueRange Size 0.5..10"
+    },
+    {
+      "name": "text_size_max",
+      "group": "text",
+      "value": 10,
+      "source": "Presets/Sources/Text Animator/*.xml ValueRange Size 0.5..10"
+    },
+    {
+      "name": "text_position_range_px",
+      "group": "text",
+      "value": 16384,
+      "source": "Presets/Sources/Text Animator/*.xml ValueRange Position X/Y, Animated Position X/Y, Anchor X/Y"
+    },
+    {
+      "name": "text_spacing_min",
+      "group": "text",
+      "value": -20,
+      "source": "Presets/Sources/Text Animator/*.xml ValueRange Spacing X/Y -20..200"
+    },
+    {
+      "name": "text_spacing_max",
+      "group": "text",
+      "value": 200,
+      "source": "Presets/Sources/Text Animator/*.xml ValueRange Spacing X/Y -20..200"
+    },
+    {
+      "name": "text_scale_max",
+      "group": "text",
+      "value": 10,
+      "source": "Presets/Sources/Text Animator/*.xml ValueRange Scale 0..10"
+    },
+    {
+      "name": "text_px_per_size",
+      "group": "text",
+      "value": 72,
+      "source": "function 0x1010d6620: Position Y += spacing / -100 * 72 * Size"
+    },
+    {
+      "name": "text_type_on_step",
+      "group": "text",
+      "value": 0.528,
+      "source": "Type On & Off.xml Opacity envelope point x=0.52788"
+    },
+    {
+      "name": "text_flicker_delay_ms",
+      "group": "text",
+      "value": 108.6,
+      "source": "Flickr.xml Delay 108.648"
+    },
+    {
+      "name": "text_one_shot_scale",
+      "group": "text",
+      "value": 3.33,
+      "source": "One Shot.xml Scale startStop max 3.33"
+    },
+    {
+      "name": "text_countdown_size",
+      "group": "text",
+      "value": 8.86,
+      "source": "Countdown from 10.xml Size 8.860"
+    },
+    {
+      "name": "colorize_weight_r",
+      "group": "effects",
+      "value": 0.3588,
+      "source": "RAColorize.cpp shader block grayScaleWeights"
+    },
+    {
+      "name": "colorize_weight_g",
+      "group": "effects",
+      "value": 0.402,
+      "source": "RAColorize.cpp shader block grayScaleWeights"
+    },
+    {
+      "name": "colorize_weight_b",
+      "group": "effects",
+      "value": 0.2392,
+      "source": "RAColorize.cpp shader block grayScaleWeights"
+    },
+    {
+      "name": "saturation_weight_g",
+      "group": "effects",
+      "value": 0.59,
+      "source": "RASaturation.cpp shader block grayScaleWeights 0.30,0.59,0.11"
+    },
+    {
+      "name": "exposure_root_two",
+      "group": "effects",
+      "value": 1.41421356,
+      "source": "RAExposure.cpp shader block sqrtoftwo"
+    },
+    {
+      "name": "wavewarp_freq_max",
+      "group": "effects",
+      "value": 45.0,
+      "source": "RAWaveWarp.cpp shader block mix(1.0, 45.0, width)"
+    },
+    {
+      "name": "kaleidoscope_angle_mult",
+      "group": "effects",
+      "value": 12.0,
+      "source": "RAKaleidoscope.cpp shader block Angles * 12.0"
+    },
+    {
+      "name": "trails_feedback_default",
+      "group": "effects",
+      "value": 0.9,
+      "source": "Example.avc Trails Feedback default 0.8999"
+    },
+    {
+      "name": "vignette_softness_default",
+      "group": "effects",
+      "value": 0.96,
+      "source": "Presets/Video Effects/Vignette Softness default 0.96"
+    },
+    {
+      "name": "vignette_roundness_default",
+      "group": "effects",
+      "value": 0.3,
+      "source": "Presets/Video Effects/Vignette Roundness default 0.3"
+    },
+    {
+      "name": "distortion_radius_default",
+      "group": "effects",
+      "value": 0.55,
+      "source": "Presets/Video Effects/Distortion Radius default 0.55"
+    },
+    {
+      "name": "fragment_distance_default",
+      "group": "effects",
+      "value": 0.33,
+      "source": "Presets/Video Effects/Fragment Distance default 0.33"
+    },
+    {
+      "name": "colorize_contrast_default",
+      "group": "effects",
+      "value": 0.2,
+      "source": "Presets/Video Effects/Colorize Contrast default 0.2"
+    },
+    {
+      "name": "text_spacing_scale",
+      "group": "text",
+      "value": 0.65625,
+      "source": "function 0x1010d6620 Spacing Y x 0.65625"
+    },
+    {
+      "name": "text_spacing_floor_in",
+      "group": "text",
+      "value": -144,
+      "source": "function 0x1010d6620 below -144"
+    },
+    {
+      "name": "text_spacing_floor_out",
+      "group": "text",
+      "value": -100,
+      "source": "function 0x1010d6620 becomes -100"
+    },
+    {
+      "name": "text_outline_scale",
+      "group": "text",
+      "value": 0.53125,
+      "source": "function 0x1010d8194 Outline Width x 0.53125"
+    },
+    {
+      "name": "text_preset_seconds",
+      "group": "text",
+      "value": 5,
+      "source": "Text Animator presets DurationSource defaultDuration 5s"
+    },
+    {
+      "name": "type_on_speed",
+      "group": "text",
+      "value": 1.819514994122485,
+      "source": "Type On & Off.xml Opacity Speed"
+    },
+    {
+      "name": "one_shot_size",
+      "group": "text",
+      "value": 1.575860031512605,
+      "source": "One Shot.xml Size"
+    },
+    {
+      "name": "dangle_anchor_y",
+      "group": "text",
+      "value": 271.978515625,
+      "source": "Dangle.xml Anchor Y"
+    },
+    {
+      "name": "wave_anchor_y",
+      "group": "text",
+      "value": -219.2109375,
+      "source": "Wave.xml Anchor Y"
+    },
+    {
+      "name": "flicker_interval",
+      "group": "text",
+      "value": 0.05080977547661909,
+      "source": "Flickr.xml Opacity Interval"
+    }
+  ]
+}
