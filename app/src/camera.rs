@@ -7,6 +7,51 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+#[cfg(target_os = "macos")]
+mod window;
+#[cfg(target_os = "macos")]
+mod web;
+
+/// A live input with this before its name is a window of another app.
+pub const WINDOW: &str = "Window: ";
+/// With this before it: a link.
+pub const LINK: &str = "Link: ";
+
+/// A link that was typed or pasted. Every way of writing a YouTube link leads to the page of the video.
+pub fn link(text: &str) -> Option<String> {
+    let text = text.trim();
+    let bare = text.strip_prefix("https://").or_else(|| text.strip_prefix("http://"));
+    if bare.is_none() && text.contains("://") || text.contains(char::is_whitespace) {
+        return None;
+    }
+    let rest = bare.unwrap_or(text);
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    if !host.contains('.') && !host.starts_with("localhost") {
+        return None;
+    }
+    let (path, query) = path.split_once('?').unwrap_or((path, ""));
+    let part = |key: &str| query.split(['&', '#']).find_map(|q| q.strip_prefix(key)?.strip_prefix('='));
+    let lower = host.to_lowercase();
+    let site = ["www.", "m.", "music."].iter().find_map(|p| lower.strip_prefix(p)).unwrap_or(&lower);
+    let video = match (site, path.split_once('/')) {
+        ("youtu.be", _) => path.split('/').next(),
+        ("youtube.com" | "youtube-nocookie.com", Some(("live" | "shorts" | "embed" | "v", id))) => id.split('/').next(),
+        ("youtube.com", None) if path == "watch" => part("v"),
+        _ => None,
+    };
+    Some(match video.filter(|v| !v.is_empty()) {
+        Some(v) => format!("https://www.youtube.com/watch?v={v}{}", part("t").or(part("start")).map_or(String::new(), |t| format!("&t={t}"))),
+        None if bare.is_some() => text.into(),
+        None => format!("https://{text}"),
+    })
+}
+
+/// Bring the page of a link clip to the front, or put it back.
+pub fn show_page(_link: &str, _front: bool) {
+    #[cfg(target_os = "macos")]
+    web::show(_link, _front);
+}
+
 /// How long to wait before looking for a device again.
 const AGAIN: Duration = Duration::from_secs(1);
 
@@ -22,6 +67,8 @@ struct State {
     error: Mutex<Option<String>>,
     helper: Mutex<Option<Child>>,
     stop: AtomicBool,
+    /// Whether the page of a link plays, and how loud.
+    page: Mutex<(bool, f64)>,
 }
 
 pub struct Camera(Arc<State>);
@@ -77,6 +124,14 @@ fn windows_devices(text: &str) -> Vec<Device> {
 /// The cameras of this computer. None of them is switched on.
 pub fn names(ffmpeg: &Path) -> Vec<String> {
     devices(ffmpeg).into_iter().map(|d| d.0).collect()
+}
+
+/// The windows of other apps that can be shown.
+pub fn windows() -> Result<Vec<String>, String> {
+    #[cfg(target_os = "macos")]
+    return window::names();
+    #[cfg(not(target_os = "macos"))]
+    Err("Windows of other apps can only be shown on macOS so far.".into())
 }
 
 /// The best way of running a camera, from `  1920x1080@[1.000000 30.000000]fps`: size and pictures a second.
@@ -163,7 +218,19 @@ fn watch(ffmpeg: &Path, name: &str, state: &State) -> Result<(), String> {
 
 fn run(ffmpeg: PathBuf, name: String, state: Arc<State>) {
     while !state.stop.load(Relaxed) {
-        let r = watch(&ffmpeg, &name, &state);
+        let r = match name.strip_prefix(WINDOW) {
+            #[cfg(target_os = "macos")]
+            Some(w) => window::watch(w, &state),
+            #[cfg(not(target_os = "macos"))]
+            Some(_) => windows().map(drop),
+            None => match name.strip_prefix(LINK) {
+                #[cfg(target_os = "macos")]
+                Some(l) => web::watch(l, &state),
+                #[cfg(not(target_os = "macos"))]
+                Some(_) => Err("links can only be shown on macOS so far".into()),
+                None => watch(&ffmpeg, &name, &state),
+            },
+        };
         if let Some(mut c) = state.helper.lock().unwrap().take() {
             let _ = c.kill();
             let _ = c.wait();
@@ -171,7 +238,8 @@ fn run(ffmpeg: PathBuf, name: String, state: Arc<State>) {
         if state.stop.load(Relaxed) {
             return;
         }
-        *state.error.lock().unwrap() = r.err();
+        let Err(e) = r else { continue }; // a window has another size now
+        *state.error.lock().unwrap() = Some(e);
         std::thread::sleep(AGAIN);
     }
 }
@@ -182,6 +250,11 @@ impl Camera {
         let (s, name) = (state.clone(), name.to_string());
         let _ = std::thread::Builder::new().name("camera".into()).spawn(move || run(ffmpeg, name, s));
         Camera(state)
+    }
+
+    /// Whether the page of a link plays, and how loud.
+    pub fn page(&self, plays: bool, volume: f64) {
+        *self.0.page.lock().unwrap() = (plays, volume);
     }
 
     /// The newest picture, once.
@@ -208,6 +281,19 @@ impl Drop for Camera {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn links_as_people_paste_them() {
+        let page = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+        for l in ["https://www.youtube.com/watch?v=aqz-KE-bpKQ", " https://youtu.be/aqz-KE-bpKQ?si=abc ", "youtube.com/watch?app=desktop&v=aqz-KE-bpKQ&list=PL1", "https://m.youtube.com/live/aqz-KE-bpKQ?feature=share", "https://www.youtube.com/shorts/aqz-KE-bpKQ", "https://www.youtube.com/embed/aqz-KE-bpKQ"] {
+            assert_eq!(link(l).as_deref(), Some(page), "{l}");
+        }
+        assert_eq!(link("https://youtu.be/aqz-KE-bpKQ?t=75").unwrap(), format!("{page}&t=75"));
+        assert_eq!(link("example.com/a?b=1").as_deref(), Some("https://example.com/a?b=1"));
+        for wrong in ["", "countdown", "two words.com", "file:///etc/hosts", "javascript:alert(1)"] {
+            assert_eq!(link(wrong), None, "{wrong}");
+        }
+    }
     use std::time::Instant;
 
     #[test]

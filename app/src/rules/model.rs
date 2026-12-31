@@ -92,6 +92,9 @@ pub struct Runtime {
     pub active_layer: Option<usize>,
     #[serde(skip)]
     pub timecode: Option<Timecode>,
+    /// The clock of the computer when it was last looked at for clips that start at a set moment.
+    #[serde(skip)]
+    pub wall: Option<chrono::NaiveDateTime>,
     #[serde(skip)]
     pub(super) animated: Vec<Touched>,
     /// What the animations made of their values in the last frame, by the id of the owner or effect and the key.
@@ -118,6 +121,7 @@ impl Runtime {
             ap_timer: 0.0,
             active_layer: None,
             timecode: None,
+            wall: None,
             animated: vec![],
             moving: HashMap::new(),
             rng: Rng::from_time(),
@@ -355,11 +359,11 @@ pub fn clip_duration(clip: &Clip, comp: &Comp, media: Option<f64>) -> f64 {
 
 /// How a trigger differs from a plain click on the slot.
 #[derive(Clone, Copy, Default)]
-struct How {
-    deck: Option<usize>,
+pub(super) struct How {
+    pub deck: Option<usize>,
     /// Don't wait for the beat.
-    now: bool,
-    to_layer: Option<usize>,
+    pub now: bool,
+    pub to_layer: Option<usize>,
 }
 
 /// Start the clip of slot (row, col) of the current deck, after beat snap. Returns the layer it plays in.
@@ -372,7 +376,7 @@ pub fn trigger_now(comp: &Comp, rt: &mut Runtime, row: usize, col: usize) -> Opt
     trigger_how(comp, rt, row, col, How { now: true, ..How::default() })
 }
 
-fn trigger_how(comp: &Comp, rt: &mut Runtime, row: usize, col: usize, how: How) -> Option<usize> {
+pub(super) fn trigger_how(comp: &Comp, rt: &mut Runtime, row: usize, col: usize, how: How) -> Option<usize> {
     let deck = how.deck.unwrap_or(comp.deck);
     let clip = clip_at(comp, deck, row, col)?;
     let layer = how.to_layer.unwrap_or_else(|| target_layer(comp, rt, row, col, deck, clip));
@@ -417,7 +421,7 @@ fn trigger_how(comp: &Comp, rt: &mut Runtime, row: usize, col: usize, how: How) 
     Some(layer)
 }
 
-fn start_of(clip: &Clip) -> f64 {
+pub fn start_of(clip: &Clip) -> f64 {
     if clip.direction < 0 {
         clip.out_point
     } else {

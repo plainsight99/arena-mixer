@@ -11,6 +11,19 @@
 - Any number of output windows; Show FPS and Show Display Info on them.
 - 16 bits per channel, a clip's thumbnail from a file, the layer transport controls (View, or Preferences › Interface)
   and Help › Save diagnostic report are there as in 0.4.1. A chosen thumbnail fills the slot without being distorted.
+- **Clips start by themselves at a set time**: "Start at a set time…" in the menu of a clip (all selected clips) or of a
+  column, or "Start at" in the clip's Triggering part. Choose the day and type the time on the 24-hour clock. The
+  next start counts down at the top of the window. The time is saved with the show and works in any deck; the app has to
+  be running with the show open. Files are opened 30 s ahead.
+- With more than one display, an output that fills a display no longer uses macOS's full screen: with "Displays have
+  separate Spaces" off that made the controls disappear. A projector that is pulled out and comes back is filled again.
+- The sound of a link can be switched off (Sound, in the clip's Source part).
+- **A YouTube or web link as a clip** (macOS): Sources › Add a YouTube or web link. The video fills the clip; a live stream
+  starts at the live moment. The page loads ahead while its deck is shown, and its sound follows the clip's and layer's volume.
+- **A window of another app as a live clip** (macOS 12.3 and later), such as a browser: Sources › Look for windows. "Cut
+  off top" in the clip's Source part leaves out the address bar. macOS asks once for the permission to record the screen.
+- The Mac and its displays stay awake while an output is open or a start is to come.
+- Resolume's `AdvancedOutput.xml`, which only names a preset, opens that preset.
 - With small clips the controls beside a layer's faders no longer run into the layer above.
 
 ## 0.4.1 (18–23 Nov 2026)

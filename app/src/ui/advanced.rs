@@ -352,7 +352,7 @@ pub fn choose_import(st: &mut State) {
 pub fn import(s: &mut Session, st: &mut State, path: PathBuf) {
     let comp = s.comp.clone();
     st.jobs.aside(move || {
-        let r = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| resolume::import_advanced_output(&t, &comp));
+        let r = crate::files::advanced_output(&path).and_then(|t| resolume::import_advanced_output(&t, &comp));
         move |s: &mut Session, st: &mut State| match r {
             Err(e) => s.status = format!("Couldn't import: {e}"),
             Ok(mut r) => {
@@ -446,7 +446,7 @@ pub fn window(ui: &Ui, cx: &Cx) {
 
 fn keys(ui: &Ui, cx: &Cx) {
     let a = &cx.st.adv;
-    if cx.st.ask.is_some() || cx.st.rename.is_some() || ui.ctx().text_edit_focused() || egui::Popup::is_any_open(ui.ctx()) {
+    if cx.st.ask.is_some() || cx.st.rename.is_some() || cx.st.start.is_some() || ui.ctx().text_edit_focused() || egui::Popup::is_any_open(ui.ctx()) {
         return;
     }
     let (i, input, picked) = (a.screen, a.input, a.picked());

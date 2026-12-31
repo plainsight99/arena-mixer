@@ -87,7 +87,8 @@ pub fn bar(ui: &mut Ui, cx: &Cx, r: Rect) -> f32 {
         let w = text_width(ui, name, 12.0) + 14.0;
         let res = cx.button_response(ui, &format!("bar:{name}"), rect(x, r.top() + 3.0, w, r.height() - 6.0), Face::Text(name), Look::new(5.0).bg(BAR), "");
         egui::Popup::menu(&res).show(|ui| {
-            egui::ScrollArea::vertical().max_height(ui.ctx().content_rect().height() - 60.0).show(ui, |ui| f(ui));
+            let room = ui.ctx().content_rect().height() - 60.0;
+            egui::ScrollArea::vertical().max_height(room).min_scrolled_height(room).show(ui, |ui| f(ui));
         });
         x += w;
     }

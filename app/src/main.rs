@@ -10,6 +10,8 @@ mod artnet;
 mod camera;
 mod compose;
 mod control;
+#[cfg(target_os = "macos")]
+mod cover;
 mod engine;
 mod fetch;
 mod files;
@@ -81,7 +83,31 @@ struct Args {
     data: Option<PathBuf>,
 }
 
+/// Keeps the computer and its displays awake while there is an output or a clip is to start by itself.
+#[derive(Default)]
+struct Awake(Option<std::process::Child>);
+
+impl Awake {
+    fn set(&mut self, on: bool) {
+        // caffeinate comes with macOS; it ends by itself with this app
+        #[cfg(target_os = "macos")]
+        if on && self.0.is_none() {
+            self.0 = std::process::Command::new("/usr/bin/caffeinate").args(["-d", "-i", "-w", &std::process::id().to_string()]).spawn().ok();
+        }
+        if !on {
+            if let Some(mut c) = self.0.take() {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+        }
+    }
+}
+
 struct Gui {
+    awake: Awake,
+    /// Outputs that fill a display.
+    #[cfg(target_os = "macos")]
+    covers: HashMap<String, cover::Cover>,
     signs: identify::Signs,
     adapter: wgpu::Adapter,
     window: Arc<Window>,
@@ -184,24 +210,30 @@ impl Gui {
             sound::start(live.shared.clone(), check);
         }
         let now = Instant::now();
-        Ok(Gui { signs: Default::default(), adapter, window, surface, config, instance, device, queue, ctx, input, painter, live, ui: state, displays_at: None, keys: Default::default(), script: vec![], textures: HashMap::new(), outputs: HashMap::new(), ready: None, last: now, gaps: Vec::new() })
+        Ok(Gui {
+            awake: Default::default(),
+            #[cfg(target_os = "macos")]
+            covers: HashMap::new(),
+            signs: Default::default(), adapter, window, surface, config, instance, device, queue, ctx, input, painter, live, ui: state, displays_at: None, keys: Default::default(), script: vec![], textures: HashMap::new(), outputs: HashMap::new(), ready: None, last: now, gaps: Vec::new() })
     }
 
     /// Open, move or close an output window: "output" is the composition, "screen:<id>" a screen of Advanced Output.
     fn output(&mut self, el: &ActiveEventLoop, name: &str, to: ui::Out) {
         if to == ui::Out::Closed {
             self.ui.open.remove(name);
+            #[cfg(target_os = "macos")]
+            self.covers.remove(name);
             if self.outputs.remove(name).is_some() {
                 self.live.close_output(name);
             }
             return;
         }
         let full = match to {
-            ui::Out::Display(i) => el.available_monitors().nth(i).map(|m| Fullscreen::Borderless(Some(m))),
+            ui::Out::Display(i) => el.available_monitors().nth(i),
             _ => None,
         };
-        if let Some((window, _)) = self.outputs.get(name) {
-            return window.set_fullscreen(full);
+        if self.outputs.contains_key(name) {
+            return self.fill(el, name, full);
         }
         let (title, shape, what) = {
             let show = self.live.shared.show.lock().unwrap();
@@ -213,7 +245,7 @@ impl Gui {
             }
         };
         let k = (960.0 / shape.0).min(720.0 / shape.1);
-        let look = Window::default_attributes().with_title(title).with_inner_size(winit::dpi::LogicalSize::new((shape.0 * k).max(160.0), (shape.1 * k).max(90.0))).with_fullscreen(full);
+        let look = Window::default_attributes().with_title(title).with_inner_size(winit::dpi::LogicalSize::new((shape.0 * k).max(160.0), (shape.1 * k).max(90.0)));
         let made = el.create_window(look).map_err(|e| e.to_string()).and_then(|w| {
             let w = Arc::new(w);
             self.instance.create_surface(w.clone()).map(|s| (w, s)).map_err(|e| e.to_string())
@@ -225,9 +257,41 @@ impl Gui {
                 place(&self.live, name, &window);
                 self.outputs.insert(name.into(), (window, size));
                 self.ui.open.insert(name.into());
+                if full.is_some() {
+                    self.fill(el, name, full);
+                }
             }
             Err(e) => *self.live.shared.error.lock().unwrap() = Some(e),
         }
+    }
+
+    /// Let an output fill a display, or make it a window again.
+    fn fill(&mut self, el: &ActiveEventLoop, name: &str, display: Option<winit::monitor::MonitorHandle>) {
+        let Some((window, _)) = self.outputs.get(name) else { return };
+        #[cfg(target_os = "macos")]
+        {
+            let all: Vec<_> = el.available_monitors().collect();
+            if let Some(mut c) = self.covers.remove(name) {
+                c.lift(window);
+            }
+            if let (Some(d), true) = (&display, all.len() > 1) {
+                window.set_fullscreen(None);
+                // the controls don't stay behind it
+                if self.window.current_monitor().as_ref() == Some(d) {
+                    if let Some(other) = all.iter().find(|m| *m != d) {
+                        self.window.set_fullscreen(None);
+                        self.window.set_outer_position(other.position());
+                    }
+                }
+                let mut c = cover::Cover::new(d);
+                c.fit(window, &all);
+                self.covers.insert(name.into(), c);
+                return place(&self.live, name, window);
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = el;
+        window.set_fullscreen(display.map(|d| Fullscreen::Borderless(Some(d))));
     }
 
     /// Every display shows its number.
@@ -242,6 +306,17 @@ impl Gui {
     fn displays(&mut self, el: &ActiveEventLoop) {
         if self.displays_at.is_none_or(|t| t.elapsed() > Duration::from_secs(3)) {
             self.displays_at = Some(Instant::now());
+            let waits = !rules::schedule::coming(&self.live.shared.show.lock().unwrap().session.comp, rules::schedule::now()).is_empty();
+            self.awake.set(waits || !self.outputs.is_empty());
+            #[cfg(target_os = "macos")]
+            {
+                let all: Vec<_> = el.available_monitors().collect();
+                for (name, c) in &mut self.covers {
+                    if let Some((window, _)) = self.outputs.get(name) {
+                        c.fit(window, &all);
+                    }
+                }
+            }
             self.ui.displays.clear();
             for (i, m) in el.available_monitors().enumerate() {
                 let name = m.name().unwrap_or_else(|| format!("Display {}", i + 1));
@@ -440,8 +515,15 @@ impl ApplicationHandler for App {
                     g.output(el, &name, ui::Out::Closed);
                 }
                 WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed && !event.repeat => match event.logical_key.to_text() {
-                    Some("f" | "F") => window.set_fullscreen(if window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
-                    Some("\u{1b}") => window.set_fullscreen(None),
+                    Some(k @ ("f" | "F" | "\u{1b}")) => {
+                        #[cfg(target_os = "macos")]
+                        let full = window.fullscreen().is_some() || g.covers.contains_key(name);
+                        #[cfg(not(target_os = "macos"))]
+                        let full = window.fullscreen().is_some();
+                        let to = if full || k == "\u{1b}" { None } else { window.current_monitor() };
+                        let name = name.clone();
+                        g.fill(el, &name, to);
+                    }
                     _ => {}
                 },
                 _ => {}

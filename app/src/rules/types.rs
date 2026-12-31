@@ -273,6 +273,9 @@ pub struct Clip {
     pub beat_loop: BeatLoop,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub smpte_offset: Option<f64>,
+    /// The moment it starts by itself (see schedule.rs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub anims: Option<Anims>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -321,6 +324,7 @@ impl Clip {
             autopilot_clip_id: None,
             beat_loop: BeatLoop::default(),
             smpte_offset: None,
+            start_at: None,
             anims: None,
             dashboard: None,
             extra: Extra::new(),

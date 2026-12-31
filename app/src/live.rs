@@ -1,6 +1,7 @@
 //! The engine with its own clock: a thread that moves the show forward, works out each frame and draws it, whatever
 //! the interface is doing. The interface changes the show and puts the finished pictures on screen straight from the
 //! graphics card.
+use crate::camera::LINK;
 use crate::compose::{Buf, View, Composer, Moment, Picture as Source, Pictures};
 use crate::engine::core::{Core, OutputWindow, VideoReq};
 use crate::engine::media::{video_info, VideoInfo};
@@ -11,6 +12,7 @@ use crate::record::{self, Order, Recorder, What};
 use crate::rules::ltc::Clock;
 use crate::rules::anim;
 use crate::rules::model as M;
+use crate::rules::schedule;
 use crate::rules::shortcuts::{Selection, Session};
 use crate::rules::types::{Clip, Effect};
 use crate::sound::{self, Desk};
@@ -336,6 +338,10 @@ impl Runner {
         }
         let length = |c: &Clip| files.get(c.source.str("path"))?.as_ref().map(|i| i.duration);
         M::update(comp, rt, dt, settings.nudge_range, &length);
+        let wall = schedule::now();
+        if let Some(e) = schedule::start(comp, rt, wall, &length).pop() {
+            self.fail(e);
+        }
         preview_at.t += dt;
 
         // the pictures in the grid: playing clips move, one other clip that is new or has changed gets its picture
@@ -355,6 +361,42 @@ impl Runner {
         let sounds = playing.iter().map(|p| &p.0).chain(&still).filter(|c| c.source.is(&["audio"])).map(|c| c.source.str("path"));
         let unknown = sounds.filter(|p| !files.contains_key(*p)).map(String::from).collect();
         let mut wanted = Wanted { files, video: vec![], unknown, stock: &mut self.stock, comp: (comp.width, comp.height), bps: comp.tempo.bpm / 60.0 };
+        // links: the pages of this deck are kept open, and play while their clip does
+        let mut pages: HashMap<&str, Option<f64>> = HashMap::new();
+        let page = |c: &Clip| c.source.is(&["camera"]) && c.source.str("label").starts_with(LINK);
+        let deck = comp.decks.get(comp.deck).into_iter().flat_map(|d| d.clips.iter().flatten().flatten());
+        for c in deck.chain(comp.persistent.iter().map(|p| &p.clip)).filter(|c| page(c)) {
+            pages.entry(c.source.str("label")).or_default();
+        }
+        for (li, state) in rt.layers.iter().enumerate().filter(|(li, _)| *li < comp.layers.len()) {
+            let lay = &comp.layers[li];
+            let loud = if M::layer_on(comp, li) { lay.volume * lay.master * comp.volume * M::group_of(comp, li).map_or(1.0, |g| g.master * g.volume) } else { 0.0 };
+            let leaving = state.leaving.as_ref().map(|l| (&l.play, 1.0 - l.progress));
+            for (p, part) in state.playing.as_ref().map(|p| (p, 1.0)).into_iter().chain(leaving) {
+                let Some(c) = M::play_clip(comp, p).filter(|c| page(c)) else { continue };
+                let v = pages.entry(c.source.str("label")).or_default();
+                if p.dir != 0 {
+                    let loud = if c.source.0.get("muted").and_then(|m| m.as_bool()) == Some(true) { 0.0 } else { loud };
+                    *v = Some(v.unwrap_or(0.0).max((loud * c.volume * part).clamp(0.0, 1.0)));
+                }
+            }
+        }
+        for (label, plays) in pages {
+            wanted.stock.page(label, plays);
+        }
+        // clips that start at a set moment: their files are looked at right away and opened shortly before, so the start
+        // doesn't wait for a drive
+        for (at, _, clip) in schedule::coming(comp, wall) {
+            let path = clip.source.str("path");
+            if clip.source.is(&["video", "audio"]) && !wanted.files.contains_key(path) {
+                wanted.unknown.push(path.into());
+            }
+            let busy = rt.layers.iter().any(|l| l.playing.iter().chain(l.leaving.iter().map(|l| &l.play)).any(|p| p.clip_id == clip.id));
+            if at - wall < schedule::AHEAD && !busy {
+                wanted.clip(clip, Moment { pos: M::start_of(clip), t: 0.0 }, rt.beat);
+                self.desk.ready(clip, now);
+            }
+        }
         let (w, h) = ((comp.width * settings.size()).round() as u32, (comp.height * settings.size()).round() as u32);
         let mut c = Composer::new(comp, rt, screens, &self.shaders, &mut wanted);
         let whole = c.composition(w, h);
@@ -760,6 +802,15 @@ mod tests {
         r.shared.show.lock().unwrap().session.trigger_cell(0, 0);
         assert!(until(&mut r, |r| red(r, "comp", 0.5, 0.5) > 200));
         assert_eq!(*r.shared.error.lock().unwrap(), None);
+
+        // the bar at the top of a browser window can be cut off
+        let mut s = with(serde_json::json!({ "type": "camera", "label": "test:color=red:s=1280x720:r=30,drawbox=y=0:w=1280:h=72:color=blue:t=fill" }));
+        s.comp.decks[0].clips[0][0].as_mut().unwrap().transform.fit = "Stretch".into();
+        s.trigger_cell(0, 0);
+        let mut r = runner(s);
+        assert!(until(&mut r, |r| red(r, "comp", 0.5, 0.5) > 200) && red(&mut r, "comp", 0.5, 0.05) < 60);
+        r.shared.show.lock().unwrap().session.comp.decks[0].clips[0][0].as_mut().unwrap().source.set("top", 0.11);
+        assert!(until(&mut r, |r| red(r, "comp", 0.5, 0.05) > 200));
     }
 
     #[test]

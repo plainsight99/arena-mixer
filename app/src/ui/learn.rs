@@ -20,7 +20,7 @@ pub struct Key {
 
 /// Keys and the mouse, before the window is drawn.
 pub fn input(ui: &Ui, st: &mut State, s: &mut Session, now: f64) {
-    let busy = st.rename.is_some() || st.ask.is_some() || st.window.is_some() || ui.ctx().text_edit_focused();
+    let busy = st.rename.is_some() || st.start.is_some() || st.ask.is_some() || st.window.is_some() || ui.ctx().text_edit_focused();
     st.taken = false;
     for k in std::mem::take(&mut st.keys) {
         let extra = ["Shift", "Super", "Meta", "Alt", "Control", "Caps", "Fn"].iter().any(|m| k.code.starts_with(m));

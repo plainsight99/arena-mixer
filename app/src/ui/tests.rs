@@ -1571,3 +1571,98 @@ fn a_report_says_what_is_going_on() {
     assert_eq!(v["layers"][1]["playing"]["clip"]["clip"]["name"], name.as_str());
     assert!(v["layers"][0]["playing"].is_null() && v["composition"]["decks"].is_null() && v["composition"]["bitDepth"] == 8 && !v["screens"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn a_clip_gets_a_time_to_start() {
+    let mut h = Hands::new();
+    let times = |h: &Hands| h.see(|s| (0..3).map(|l| s.comp.decks[0].clips[l][1].as_ref().unwrap().start_at.clone()).collect::<Vec<_>>());
+    let far = Some("2999-12-31 23:59:00".to_string());
+    // the whole column from its menu
+    h.menu("column:1", &["Start column at a set time…"]);
+    h.frame(vec![]);
+    // the day is chosen with buttons, the time is typed
+    let today = crate::rules::schedule::now().date();
+    h.click("start:Tomorrow");
+    h.click("start:day after");
+    assert_eq!(h.st.start.as_ref().unwrap().day, today + chrono::Days::new(2));
+    h.click("start:day before");
+    h.click("start:Today");
+    assert_eq!(h.st.start.as_ref().unwrap().day, today);
+    h.st.start.as_mut().unwrap().day = chrono::NaiveDate::from_ymd_opt(2999, 12, 31).unwrap();
+    h.st.start.as_mut().unwrap().time = "23:59".into();
+    h.key(Key::Enter, Modifiers::NONE);
+    h.frame(vec![]);
+    assert_eq!(times(&h), vec![far.clone(); 3]);
+    // the time that comes first is at the top, and leads to its clip
+    h.see(|s| s.comp.deck = 1);
+    h.frame(vec![]);
+    h.click("next start");
+    h.frame(vec![]);
+    assert!(h.see(|s| s.comp.deck == 0 && s.sel == Selection::Clip(0, 1)));
+    // one clip in its properties
+    h.hit("clip:Triggering:+1 day");
+    assert_eq!(times(&h), [Some("3000-01-01 23:59:00".into()), far.clone(), far.clone()]);
+    h.hit("clip:Triggering:Off");
+    assert_eq!(times(&h), [None, far.clone(), far.clone()]);
+    // what isn't a time, or has passed, can't be set
+    h.hit("clip:Triggering:Start at");
+    for (day, time) in [(today, "11:59 pm"), (today - chrono::Days::new(1), "23:59:00")] {
+        let c = h.st.start.as_mut().unwrap();
+        (c.day, c.time) = (day, time.into());
+        h.key(Key::Enter, Modifiers::NONE);
+        h.click("start:Set");
+        assert!(h.st.start.is_some() && times(&h)[0].is_none());
+    }
+    h.click("start:Cancel");
+    assert!(h.st.start.is_none());
+    h.key(Key::Z, Modifiers::COMMAND);
+    assert_eq!(times(&h)[0].as_deref(), Some("3000-01-01 23:59:00"), "it can be undone");
+}
+
+#[test]
+fn a_window_of_another_app_becomes_a_clip() {
+    let mut h = Hands::new();
+    h.st.windows = Some(Ok(vec!["Browser – Countdown".into()]));
+    h.st.cameras = Some(vec![]);
+    h.click("browser:Sources");
+    h.frame(vec![]);
+    h.click("clip:0:7");
+    h.reveal("browser:Browser – Countdown");
+    h.twice("browser:Browser – Countdown");
+    let clip = h.see(|s| s.comp.decks[0].clips.iter().flatten().flatten().find(|c| c.source.is(&["camera"])).cloned()).expect("it is loaded");
+    assert_eq!((clip.name.as_str(), clip.source.str("label")), ("Browser – Countdown", "Window: Browser – Countdown"));
+}
+
+#[test]
+fn a_pasted_link_becomes_a_clip() {
+    let mut h = Hands::new();
+    h.st.cameras = Some(vec![]);
+    h.click("browser:Sources");
+    h.frame(vec![]);
+    let mut add = |text: &str| {
+        h.click("clip:0:0:name");
+        h.reveal("browser:link");
+        h.click("browser:link");
+        h.frame(vec![]);
+        h.st.paste = true;
+        h.frame(vec![Event::Paste(text.into())]);
+        h.key(Key::Enter, Modifiers::NONE);
+        h.frame(vec![]);
+        let clip = h.see(|s| s.comp.decks[0].clips[0][0].clone().unwrap());
+        (clip.name.clone(), clip.source.str("label").to_string(), h.st.ask.is_some())
+    };
+    assert_eq!(add("https://youtu.be/aqz-KE-bpKQ?si=x"), ("YouTube".into(), "Link: https://www.youtube.com/watch?v=aqz-KE-bpKQ".into(), false));
+    assert_eq!(add("nothing"), ("YouTube".into(), "Link: https://www.youtube.com/watch?v=aqz-KE-bpKQ".into(), true));
+    // the sound of a link is switched for all its clips
+    h.click("ask:OK");
+    h.see(|s| {
+        let clip = s.comp.decks[0].clips[0][0].clone();
+        s.comp.decks[0].clips[1][0] = clip.map(|c| Clip { id: "other".into(), ..c });
+    });
+    h.click("clip:0:0:name");
+    h.frame(vec![]);
+    for silent in [true, false] {
+        h.hit("clip:Source:Sound");
+        h.see(|s| (0..2).for_each(|l| assert_eq!(s.comp.decks[0].clips[l][0].as_ref().unwrap().source.0["muted"], silent)));
+    }
+}

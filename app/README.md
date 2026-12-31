@@ -5,7 +5,7 @@ layers and columns, decks, blend modes, a crossfader, a BPM clock, effects, para
 Output (slices, warping, edge blending, masks, lights) and control by keyboard, MIDI, OSC, DMX and timecode.
 It opens Resolume compositions (`.avc`) and Advanced Output presets (`.xml`), and plays DXV video.
 
-A native app in Rust: no web view, no Electron. Version 0.5.0. macOS on Apple silicon is the
+A native app in Rust: no Electron, and no web view except for clips that show a link. Version 0.5.0. macOS on Apple silicon is the
 tested platform; for Windows and Linux the code compiles, but nobody has run it there yet.
 
 ## Quick start
@@ -14,7 +14,7 @@ tested platform; for Windows and Linux the code compiles, but nobody has run it 
 cd app
 cargo build --release                 # the app
 ./target/release/arena_mixer          # run it
-cargo test --release                  # 213 tests
+cargo test --release                  # 223 tests
 sh scripts/make-installer.sh          # -> app/Arena Mixer 0.5.0.dmg
 ```
 
@@ -31,7 +31,7 @@ ffmpeg on the PATH or in `bin/`; see [INSTALL.md](INSTALL.md). More in [docs/DEV
 | `src/live.rs`, `src/compose.rs` | The engine's thread, and which drawing steps a frame needs |
 | `src/engine/` | Drawing on the graphics card (wgpu), the shaders, DXV / QuickTime readers, video through ffmpeg |
 | `src/sound/` | Sound: unpacking, mixing, effects, output |
-| `src/stock.rs`, `still.rs`, `words.rs`, `camera.rs` | Stills, image sequences, text, cameras |
+| `src/stock.rs`, `still.rs`, `words.rs`, `camera.rs` | Stills, image sequences, text, cameras, windows of other apps |
 | `src/record.rs`, `src/fetch.rs` | Recording and snapshots; reading pictures back from the card |
 | `src/control.rs`, `osc.rs`, `artnet.rs` | MIDI, OSC, Art-Net DMX, timecode |
 | `src/files.rs` | Preferences, saved shows, looking for media |

@@ -205,6 +205,8 @@ fn column_head(ui: &mut Ui, cx: &Cx, c: usize, r: Rect) {
         if cx.item(ui, "Trigger column") {
             cx.act(move |s| M::trigger_column(&s.comp, &mut s.rt, c));
         }
+        let clips: Vec<&Clip> = (0..comp.layers.len()).filter_map(|l| M::clip_at(comp, comp.deck, l, c)).collect();
+        start::menu(ui, cx, "Start column at a set time…", &clips);
         if cx.item(ui, "Rename…") {
             cx.rename("Column name", &comp.columns[c].name, move |s, v| s.comp.columns[c].name = v);
         }
@@ -609,7 +611,9 @@ fn cell(ui: &mut Ui, cx: &Cx, l: usize, c: usize, r: Rect, body: f32) {
             "camera" => badge("CAM", true, TEXT),
             _ => {}
         }
-        if M::persistent_at(comp, l, c).is_some() {
+        if let Some(at) = start::badge(clip) {
+            badge(&at, false, YELLOW);
+        } else if M::persistent_at(comp, l, c).is_some() {
             badge(if comp.decks[deck].clips[l][c].is_some() { "P  covers a clip" } else { "P" }, false, accent());
         }
         both.dnd_set_drag_payload(Drag::Clip(deck, l, c));
@@ -741,6 +745,8 @@ pub fn clip_menu(ui: &mut Ui, cx: &Cx, l: usize, c: usize, clip: &Clip) {
             M::trigger_now(&s.comp, &mut s.rt, l, c);
         });
     }
+    let clips: Vec<&Clip> = list.iter().filter_map(|(l, c)| M::clip_at(&cx.s.comp, cx.s.comp.deck, *l, *c)).collect();
+    start::menu(ui, cx, "Start at a set time…", &clips);
     let snaps: Vec<&'static str> = K::BEAT_SNAPS.iter().map(|b| b.0).collect();
     choice(ui, "Beat Snap", or_comp(&snaps), &clip.beat_snap, |c, v| c.beat_snap = v.into());
     choice(ui, "Clip Target", or_comp(K::CLIP_TARGETS), if clip.target.is_empty() { "Composition Determined" } else { &clip.target }, |c, v| c.target = v.into());

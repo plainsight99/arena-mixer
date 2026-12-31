@@ -157,6 +157,7 @@ fn transport(p: &mut Rows, clip: &Clip, l: usize, c: usize) {
     p.pick("Column Trigger", K::CLIP_COLUMN_TRIGGER, &clip.column_trigger, "", f);
     let f = p.on(|c: &mut Clip, v| c.fader_start = v);
     p.check("Fader Start", "restart when the layer is faded up", clip.fader_start, f);
+    start::line(p, clip);
     let f = p.on(|c: &mut Clip, v| c.autopilot_action = v);
     p.pick("Autopilot", K::CLIP_AUTOPILOT_ACTIONS, &clip.autopilot_action, "", f);
     if clip.autopilot_action == "Play Specific Clip" {
@@ -320,7 +321,31 @@ fn source(p: &mut Rows, clip: &Clip) {
             });
             p.pick_nth("Input", &names.iter().map(|n| &**n).collect::<Vec<_>>(), now, "The layer or group whose picture this clip shows", f);
         }
-        "camera" => p.info("Device", if s.str("label").is_empty() { "Camera" } else { s.str("label") }, DIM),
+        "camera" => match s.str("label").strip_prefix(crate::camera::WINDOW) {
+            Some(w) => {
+                p.info("Window", w, DIM);
+                p.number(num("Cut off top", "source.top", 0.0, 0.5, 0.0).shown(100.0, 1, " %").still().tip("Leaves out the title and address bar of a browser"), s.num("top").unwrap_or(0.0));
+                p.hint("Don't minimise the window, and leave a part of it in sight: browsers stop drawing when they are fully covered.", DIM);
+            }
+            None if s.str("label").starts_with(crate::camera::LINK) => {
+                let link = s.str("label").trim_start_matches(crate::camera::LINK).to_string();
+                p.info("Link", &link, DIM);
+                if let Some(i) = p.buttons("Page", &[(Face::Text("Show page"), "show", false), (Face::Text("Hide page"), "hide", false)], "To sign in, answer a question or skip an advertisement. What is on the page is in the picture.") {
+                    crate::camera::show_page(&link, i == 0);
+                }
+                // the clips of one link share its page, so they share this too
+                let label = s.str("label").to_string();
+                let on = s.0.get("muted").and_then(|m| m.as_bool()) != Some(true);
+                p.check("Sound", "play the sound too, not only the picture", on, move |s, on| {
+                    let decks = s.comp.decks.iter_mut().flat_map(|d| d.clips.iter_mut().flatten().flatten());
+                    for c in decks.chain(s.comp.persistent.iter_mut().map(|p| &mut p.clip)).filter(|c| c.source.str("label") == label) {
+                        c.source.set("muted", !on);
+                    }
+                });
+                p.hint("Its sound goes straight to the Mac's output, without the sound effects. It needs the internet while it plays.", DIM);
+            }
+            None => p.info("Device", if s.str("label").is_empty() { "Camera" } else { s.str("label") }, DIM),
+        },
         "sequence" => {
             let n = s.0.get("files").and_then(|f| f.as_array()).map_or(0, |f| f.len());
             p.info("Folder", &format!("{}, {n} pictures", last(s.str("dir"), 1)), DIM);

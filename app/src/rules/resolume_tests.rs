@@ -78,3 +78,33 @@ fn a_bypassed_effect_stays_bypassed_and_levels_values_are_carried_over() {
         assert!((v - want).abs() < 1e-9);
     }
 }
+
+#[test]
+fn a_preference_file_names_its_preset() {
+    let dir = crate::files::tests::Folder::new();
+    let pointer = r#"<?xml version="1.0"?><ScreenSetup name="ScreenSetup" presetFile="Club"><versionInfo name="Resolume Arena"/></ScreenSetup>"#;
+    dir.file("Preferences/AdvancedOutput.xml", pointer);
+    let at = |name: &str| crate::files::advanced_output(&dir.0.join(name));
+    assert!(at("Preferences/AdvancedOutput.xml").is_err_and(|e| e.contains("\"Club\"")));
+    dir.file("Presets/Advanced Output/Club.xml", include_str!("testdata/advanced.xml"));
+    let text = at("Preferences/AdvancedOutput.xml").unwrap();
+    assert_eq!(import_advanced_output(&text, &Comp::default()).unwrap().screens[0].name, "Wall");
+    assert_eq!(at("Presets/Advanced Output/Club.xml").unwrap(), text, "a preset itself is read as it is");
+}
+
+/// A show and its map as this app sees them: what the import says, and both as files of this app.
+#[test]
+#[ignore = "needs files of Resolume: set ARENA_AVC, ARENA_MAP and ARENA_OUT (a folder)"]
+fn a_show_of_your_own() {
+    let var = |k| std::path::PathBuf::from(std::env::var_os(k).unwrap());
+    let show = import_composition(&std::fs::read_to_string(var("ARENA_AVC")).unwrap(), &Defaults::default()).unwrap();
+    let map = import_advanced_output(&crate::files::advanced_output(&var("ARENA_MAP")).unwrap(), &show.comp).unwrap();
+    println!("show: {} files\n  {}\nmap:\n  {}", show.files, show.notes.join("\n  "), map.notes.join("\n  "));
+    for s in &map.screens {
+        println!("{} {}x{}", s.name, s.width, s.height);
+        s.slices.iter().for_each(|x| println!("  {} in {:?} corners {:?} warp {:?}", x.name, x.input, x.corners, x.warp.as_ref().map(|w| (&w.mode, w.cols, w.rows))));
+    }
+    let save = |name: &str, v: serde_json::Value| std::fs::write(var("ARENA_OUT").join(name), v.to_string()).unwrap();
+    save("show.json", serde_json::to_value(&show.comp).unwrap());
+    save("advanced_output.json", serde_json::to_value(&map.screens).unwrap());
+}

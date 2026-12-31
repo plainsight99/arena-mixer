@@ -36,6 +36,16 @@ pub fn safe(name: &str) -> String {
     if s.trim().is_empty() { "Untitled".into() } else { s.trim().into() }
 }
 
+/// An Advanced Output file of Resolume. `Preferences/AdvancedOutput.xml` often only names the preset in use: then
+/// that preset is read, from the Presets folder beside it.
+pub fn advanced_output(path: &Path) -> Result<String, String> {
+    let read = |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
+    let text = read(path)?;
+    let Some(name) = crate::rules::resolume::preset_named(&text) else { return Ok(text) };
+    let root = path.parent().and_then(Path::parent).unwrap_or(Path::new(""));
+    read(&root.join("Presets/Advanced Output").join(format!("{name}.xml"))).map_err(|e| format!("this file only names the preset \"{name}\", which can't be read ({e})"))
+}
+
 // ---------- preferences and shows ----------
 /// A saved show in the list.
 #[derive(Clone, Debug, PartialEq)]

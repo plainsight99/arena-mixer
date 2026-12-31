@@ -1,6 +1,6 @@
 //! Pictures that don't come from video files: stills, image sequences, drawn text and cameras. They are made on threads
 //! of their own and kept on the graphics card, so that neither a large photo nor a slow drive holds up the output.
-use crate::camera::Camera;
+use crate::camera::{Camera, Shot};
 use crate::engine::core::Core;
 use crate::engine::media::VideoInfo;
 use crate::rules::types::{Clip, Effect, Source};
@@ -100,9 +100,18 @@ struct Place {
     used: Instant,
 }
 
+struct Cut {
+    size: Option<(f64, f64)>,
+    /// It shows the newest picture.
+    fresh: bool,
+    used: Instant,
+}
+
 struct Live {
     camera: Camera,
-    size: Option<(f64, f64)>,
+    last: Option<Shot>,
+    /// The pictures made of it, by how much is cut off at the top (thousandths).
+    cuts: HashMap<u32, Cut>,
     used: Instant,
     told: Option<String>,
 }
@@ -134,8 +143,8 @@ fn still_id(path: &str) -> String {
     format!("still:{path}")
 }
 
-fn camera_id(name: &str) -> String {
-    format!("camera:{name}")
+fn camera_id(name: &str, cut: u32) -> String {
+    format!("camera:{name}\u{1}{cut}")
 }
 
 fn files_of(s: &Source) -> &[Value] {
@@ -195,11 +204,28 @@ impl Stock {
         }
         for (name, live) in &mut self.cameras {
             if let Some(s) = live.camera.take() {
-                core.put(&camera_id(name), s.w, s.h, &s.data);
-                live.size = Some((s.w.into(), s.h.into()));
+                live.last = Some(s);
+                live.cuts.values_mut().for_each(|c| c.fresh = false);
+            }
+            let Some(s) = &live.last else { continue };
+            for (cut, c) in live.cuts.iter_mut().filter(|c| !c.1.fresh) {
+                let off = s.h * cut / 1000;
+                core.put(&camera_id(name, *cut), s.w, s.h - off, &s.data[(off * s.w * 4) as usize..]);
+                (c.size, c.fresh) = (Some((s.w.into(), (s.h - off).into())), true);
             }
         }
         news
+    }
+
+    /// The page of a link clip stays open: it takes a while to load. `plays` with its volume while the clip is running.
+    pub fn page(&mut self, label: &str, plays: Option<f64>) {
+        if !self.cameras.contains_key(label) {
+            let Some(ffmpeg) = self.ffmpeg.clone() else { return };
+            self.cameras.insert(label.into(), Live { camera: Camera::open(ffmpeg, label), last: None, cuts: HashMap::new(), used: self.now, told: None });
+        }
+        let live = self.cameras.get_mut(label).expect("it is there");
+        live.used = self.now;
+        live.camera.page(plays.is_some(), plays.unwrap_or(0.0));
     }
 
     /// Cameras that have something to complain about, each complaint once.
@@ -232,13 +258,17 @@ impl Stock {
                 if !self.cameras.contains_key(name) {
                     // a camera isn't switched on for its picture in the grid
                     let ffmpeg = self.ffmpeg.clone().filter(|_| !clip.id.starts_with(GRID))?;
-                    self.cameras.insert(name.into(), Live { camera: Camera::open(ffmpeg, name), size: None, used: self.now, told: None });
+                    self.cameras.insert(name.into(), Live { camera: Camera::open(ffmpeg, name), last: None, cuts: HashMap::new(), used: self.now, told: None });
                 }
                 let live = self.cameras.get_mut(name)?;
+                let cut = (s.num("top").unwrap_or(0.0).clamp(0.0, 0.9) * 1000.0) as u32;
                 if !clip.id.starts_with(GRID) {
                     live.used = self.now;
+                    live.cuts.entry(cut).or_insert(Cut { size: None, fresh: false, used: self.now }).used = self.now;
                 }
-                live.size.map(|(w, h)| (camera_id(name), w, h))
+                // while it is being changed: the one before, until the new one is there
+                let there = |c: &u32| live.cuts.get(c)?.size.map(|(w, h)| (camera_id(name, *c), w, h));
+                there(&cut).or_else(|| there(live.cuts.iter().filter(|c| c.1.size.is_some()).max_by_key(|c| c.1.used)?.0))
             }
             _ => None,
         }
@@ -363,6 +393,9 @@ impl Stock {
         self.texts.retain(|_, t| !old(t.used));
         self.places.retain(|_, p| !old(p.used));
         self.cameras.retain(|_, c| !old(c.used));
+        for c in self.cameras.values_mut() {
+            c.cuts.retain(|_, c| self.now.duration_since(c.used) < Duration::from_secs(1));
+        }
         let mut bytes: usize = self.stills.values().map(|s| s.bytes).sum();
         if bytes > KEEP {
             let mut by_age: Vec<_> = self.stills.iter().filter(|s| s.1.used != now).map(|(p, s)| (s.used, s.bytes, p.clone())).collect();
@@ -378,7 +411,7 @@ impl Stock {
         }
         core.keep(|id| match id.split_once(':') {
             Some(("still", path)) => self.stills.contains_key(path),
-            Some(("camera", name)) => self.cameras.contains_key(name),
+            Some(("camera", name)) => name.rsplit_once('\u{1}').is_some_and(|(n, cut)| self.cameras.get(n).is_some_and(|l| cut.parse().is_ok_and(|c| l.cuts.contains_key(&c)))),
             _ => self.texts.contains_key(id),
         });
     }

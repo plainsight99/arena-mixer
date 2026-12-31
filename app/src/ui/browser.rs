@@ -28,15 +28,17 @@ enum Kind {
     Effect,
     Router(&'static str, String),
     Camera,
+    Window,
 }
 
-fn sources(comp: &Comp, cameras: &[String]) -> Vec<(&'static str, String, Kind)> {
+fn sources(comp: &Comp, cameras: &[String], windows: &[String]) -> Vec<(&'static str, String, Kind)> {
     let gens = K::GENERATORS.iter().enumerate().map(|(i, g)| ("Generators", g.to_string(), Kind::Generator((i as f64 * 0.137) % 1.0)));
     let other = [("Text Block", Kind::Text("block")), ("Text Animator", Kind::Text("animator")), ("Effect Clip", Kind::Effect)].into_iter().map(|(n, k)| ("Other", n.to_string(), k));
     let layers = comp.layers.iter().enumerate().map(|(i, l)| ("Routing", format!("Layer Router: {}", M::layer_name(comp, i)), Kind::Router("layer", l.id.clone())));
     let groups = comp.groups.iter().map(|g| ("Routing", format!("Group Router: {}", g.name), Kind::Router("group", g.id.clone())));
     let cameras = cameras.iter().map(|c| ("Capture Devices", c.clone(), Kind::Camera));
-    gens.chain(other).chain(layers).chain(groups).chain(cameras).collect()
+    let windows = windows.iter().map(|w| ("Windows of other apps", w.clone(), Kind::Window));
+    gens.chain(other).chain(layers).chain(groups).chain(cameras).chain(windows).collect()
 }
 
 /// A new Text Block ("block") or Text Animator ("animator").
@@ -53,6 +55,7 @@ fn clip(name: &str, kind: &Kind) -> Clip {
         Kind::Generator(hue) => Clip::new(Source::generator(name, *hue), None),
         Kind::Text(kind) => text_clip(kind),
         Kind::Camera => Clip::new(Source::new(json!({ "type": "camera", "label": name })), Some(name)),
+        Kind::Window => Clip::new(Source::new(json!({ "type": "camera", "label": format!("{}{name}", crate::camera::WINDOW) })), Some(name)),
         Kind::Effect => Clip::new(Source::new(json!({ "type": "effect" })), None),
         Kind::Router(what, id) => Clip::new(Source::new(json!({ "type": "router", *what: id })), name.split_once(": ").map(|n| format!("Router {}", n.1)).as_deref()),
     }
@@ -136,7 +139,8 @@ pub fn draw(ui: &mut Ui, cx: &Cx, r: Rect) {
             return cx.state(|_, st| look_for_cameras(st));
         };
         let mut part = "";
-        for (head, name, kind) in sources(&cx.s.comp, cameras) {
+        let windows = cx.st.windows.as_ref().and_then(|w| w.as_deref().ok()).unwrap_or_default();
+        for (head, name, kind) in sources(&cx.s.comp, cameras, windows) {
             if head != part {
                 part = head;
                 let r = row(ui, 24.0);
@@ -151,7 +155,7 @@ pub fn draw(ui: &mut Ui, cx: &Cx, r: Rect) {
                 Kind::Text(_) => label(ui, mark, "T", medium(12.0), DIM, Align2::CENTER_CENTER),
                 Kind::Effect => label(ui, mark, "ƒ", font(12.0), DIM, Align2::CENTER_CENTER),
                 Kind::Router(..) => sign(ui, mark, Face::Forward, 3.4, DIM),
-                Kind::Camera => label(ui, mark, "◉", font(12.0), DIM, Align2::CENTER_CENTER),
+                Kind::Camera | Kind::Window => label(ui, mark, "◉", font(12.0), DIM, Align2::CENTER_CENTER),
             }
             if res.drag_started() {
                 res.dnd_set_drag_payload(clip(&name, &kind));
@@ -174,6 +178,33 @@ pub fn draw(ui: &mut Ui, cx: &Cx, r: Rect) {
         let r = row(ui, 24.0);
         if cx.button(ui, "browser:cameras", rect(r.left() + 4.0, r.top() + 2.0, 150.0, 20.0), Face::Text("Look for cameras again"), Look::new(4.6), "After a camera or capture card was connected") {
             cx.state(|_, st| look_for_cameras(st));
+        }
+        if cx.button(ui, "browser:windows", rect(r.left() + 158.0, r.top() + 2.0, 130.0, 20.0), Face::Text("Look for windows"), Look::new(4.6), "Show a window of another app, such as a browser, as a live clip") {
+            cx.state(|_, st| {
+                st.jobs.aside(|| {
+                    let list = crate::camera::windows();
+                    move |_: &mut Session, st: &mut State| st.windows = Some(list)
+                });
+            });
+        }
+        let r = row(ui, 24.0);
+        if cx.button(ui, "browser:link", rect(r.left() + 4.0, r.top() + 2.0, 284.0, 20.0), Face::Text("Add a YouTube or web link…"), Look::new(4.6), "Paste a link; it becomes a clip in the selected slot") {
+            cx.ask("Paste a YouTube or web link", "", |s, st, text| match crate::camera::link(&text) {
+                Some(link) => {
+                    st.remember(s);
+                    let (l, c) = show::target(s);
+                    let name = if link.contains("youtube.com/watch") { "YouTube" } else { link.split('/').nth(2).unwrap_or("Page") };
+                    let clip = Clip::new(Source::new(json!({ "type": "camera", "label": format!("{}{link}", crate::camera::LINK) })), Some(name));
+                    let clip = s.settings.new_clip(clip);
+                    load(s, l, c, clip);
+                }
+                None => show::tell(st, "Add a link", vec![format!("\"{text}\" isn't a link. Copy it from the browser's address bar.")]),
+            });
+        }
+        match &cx.st.windows {
+            Some(Err(e)) => panels::empty(ui, e),
+            Some(Ok(w)) if w.is_empty() => panels::empty(ui, "No window of another app is open."),
+            _ => {}
         }
     });
 }

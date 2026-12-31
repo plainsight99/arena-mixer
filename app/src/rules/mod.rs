@@ -9,6 +9,7 @@ pub mod model;
 pub mod oscmap;
 pub mod output;
 pub mod resolume;
+pub mod schedule;
 pub mod settings;
 pub mod shortcuts;
 pub mod text;

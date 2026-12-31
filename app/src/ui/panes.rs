@@ -10,8 +10,9 @@ pub fn title(ui: &mut Ui, cx: &Cx, r: Rect, fps: f32) {
     let b = rect(r.right() - 160.0, r.top() + 4.0, 100.0, 20.0);
     let rec = rect(b.left() - 74.0, b.top(), 70.0, 20.0);
     label(ui, r, &format!("{fps:.0} fps"), font(12.0), DIM, Align2::RIGHT_CENTER);
+    let next = start::next(ui, cx, rec.left() - 8.0, r);
     let text = format!("{}{} ({} × {}, {} bpc)", comp.name, if cx.st.dirty { " •" } else { "" }, comp.width, comp.height, comp.bit_depth);
-    label(ui, Rect::from_min_max(pos2(left, r.top()), pos2(rec.left(), r.bottom())), &text, medium(12.5), mix(BAR, TEXT, 0.75), Align2::CENTER_CENTER);
+    label(ui, Rect::from_min_max(pos2(left, r.top()), pos2(rec.left() - next, r.bottom())), &text, medium(12.5), mix(BAR, TEXT, 0.75), Align2::CENTER_CENTER);
     let time = record::time(cx.st);
     let text = time.as_ref().map_or("● REC".into(), |t| format!("■ {t}"));
     if cx.button(ui, "record", rec, Face::Text(&text), Look::new(5.0).on(time.is_some(), RED), record::TIP) {

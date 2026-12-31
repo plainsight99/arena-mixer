@@ -20,6 +20,7 @@ mod rows;
 mod record;
 mod report;
 mod show;
+mod start;
 
 #[cfg(test)]
 mod tests;
@@ -60,6 +61,8 @@ struct Rename {
 pub struct State {
     /// The cameras and capture cards that were found; none before anyone looked.
     cameras: Option<Vec<String>>,
+    /// The windows of other apps, once they have been asked for.
+    windows: Option<Result<Vec<String>, String>>,
     undo: Vec<Comp>,
     redo: Vec<Comp>,
     clipboard: Option<Clip>,
@@ -68,6 +71,7 @@ pub struct State {
     /// How far the grid is scrolled.
     scroll: Vec2,
     rename: Option<Rename>,
+    start: Option<start::Choice>,
     /// The properties in view, and the parts of them that are folded.
     tab: panels::Tab,
     folded: HashSet<String>,
@@ -383,7 +387,7 @@ fn keys(ui: &Ui, cx: &Cx) {
         return;
     }
     // a name or a number is being typed
-    if cx.st.rename.is_some() || ui.ctx().text_edit_focused() {
+    if cx.st.rename.is_some() || cx.st.start.is_some() || ui.ctx().text_edit_focused() {
         return;
     }
     if cx.st.paste {
@@ -442,7 +446,8 @@ fn rename_box(ui: &Ui, st: &mut State, s: &mut Session) {
         }
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            if ui.button("OK").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+            // the key is used up: a message that follows would take it as its answer
+            if ui.button("OK").clicked() || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
                 done = Some(true);
             }
             if ui.button("Cancel").clicked() {
@@ -531,6 +536,7 @@ pub fn draw(ui: &mut Ui, st: &mut State, shared: &Shared, tex: &HashMap<String, 
     }
     show.preview_at.pos = st.preview_pos;
     rename_box(ui, st, s);
+    start::window(ui, st, s);
     M::sync_layers(&s.comp, &mut s.rt);
     tidy(s, st);
     advanced::tidy(s, st);

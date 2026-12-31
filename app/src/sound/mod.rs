@@ -178,13 +178,26 @@ impl Desk {
         self.forget();
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn voice(&mut self, key: &str, clip: &Clip, path: &str, s: &Sounding, gain: f32, leads: bool, when: Instant) -> Option<Now> {
+    /// Unpack the sounds of a clip that is about to start.
+    pub fn ready(&mut self, clip: &Clip, when: Instant) {
+        let own = clip.source.is(&["audio"]) || (clip.source.is(&["video"]) && !clip.audio.muted);
+        for path in [own.then(|| clip.source.str("path")), clip.audio.path.as_deref()].into_iter().flatten().filter(|p| !p.is_empty()) {
+            self.track(path, when);
+        }
+    }
+
+    fn track(&mut self, path: &str, when: Instant) -> Option<Arc<Track>> {
         if !self.tracks.contains_key(path) {
             self.tracks.insert(path.into(), (Track::open(self.ffmpeg.clone()?, path), when));
         }
         let (track, used) = self.tracks.get_mut(path)?;
         *used = when;
+        Some(track.clone())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn voice(&mut self, key: &str, clip: &Clip, path: &str, s: &Sounding, gain: f32, leads: bool, when: Instant) -> Option<Now> {
+        let track = self.track(path, when)?;
         if self.voices.get(key).is_some_and(|v| v.path != path) {
             self.voices.remove(key);
         }
@@ -195,7 +208,7 @@ impl Desk {
         }
         let fx = chain(&mut v.fx, &clip.audio_effects);
         // the playhead of a clip that is being left stands still; its sound runs on while it fades
-        Some(Now { head: v.head.clone(), track: track.clone(), at: leads.then_some(s.at), speed: s.speed, lap: s.lap, gain: if s.speed == 0.0 { 0.0 } else { gain }, pan: v.pan as f32, fx })
+        Some(Now { head: v.head.clone(), track, at: leads.then_some(s.at), speed: s.speed, lap: s.lap, gain: if s.speed == 0.0 { 0.0 } else { gain }, pan: v.pan as f32, fx })
     }
 
     /// Let go of the sounds that weren't needed for longest, when there are too many.

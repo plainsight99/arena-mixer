@@ -77,6 +77,12 @@ pub struct Screens {
     pub notes: Vec<String>,
 }
 
+/// The preset an Advanced Output file stands for, when it holds no screens of its own.
+pub fn preset_named(file: &str) -> Option<String> {
+    let setup = xml::parse(file).filter(|r| r.tag == "ScreenSetup" && r.kid("screens").is_none())?;
+    setup.attr("presetFile").filter(|n| !n.is_empty()).map(Into::into)
+}
+
 /// An Advanced Output preset saved by Arena as screens for this app.
 pub fn import_advanced_output(file: &str, comp: &Comp) -> Result<Screens, String> {
     let root = xml::parse(file);
